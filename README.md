@@ -4,6 +4,8 @@ Where does a vector go between the two multiplications in a quaternion rotation?
 
 This interactive demonstration lets you watch the first product move inside a unit ball while the completed rotation stays on the surface. The gold arrow gets shorter, thicker, and brighter as more of the quaternion's unit length lies along the scalar axis.
 
+**Use the interactive demo.** Use the Github pages [live demo](https://pubinv.github.io/Quaternion-Visualization/).
+
 **Run it locally.** Download or clone this repository and open [index.html](index.html) in a browser. The file contains the entire program and works offline. No build tools, server, or external libraries are required.
 
 ## Try these three experiments
