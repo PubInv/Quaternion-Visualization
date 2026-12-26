@@ -1,0 +1,243 @@
+<!doctype html>
+<!--
+    The Quaternion Sandwich — an interactive visualization of quaternion rotation.
+    Copyright (C) 2026 Robert L. Read
+    Created by Robert L. Read with assistance from ChatGPT (OpenAI).
+    SPDX-License-Identifier: AGPL-3.0-or-later
+
+    This program is free software: you can redistribute it and/or modify
+    it under the terms of the GNU Affero General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    This program is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU Affero General Public License for more details.
+
+    You should have received a copy of the GNU Affero General Public License
+    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+-->
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>The quaternion sandwich</title>
+<style>
+*{box-sizing:border-box}body{background:#091321;color:#edf4ff;font:15px system-ui;margin:0}main{max-width:1120px;margin:auto;padding:22px}header,.row,nav,.between{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header,.between{justify-content:space-between}h1{font-size:clamp(23px,4vw,34px);letter-spacing:-1px;margin:0}p{line-height:1.5;margin:6px 0 14px;color:#b9cbe0}small,.cap{color:#a6bdd5;font-size:12px}.cap{letter-spacing:1.7px;font-weight:650;text-transform:uppercase}button,select{font:inherit;font-size:14px;background:#1d324a;color:#e3eefc;border:1px solid #38516b;padding:9px 13px;border-radius:8px;cursor:pointer}button:hover,select:hover{background:#304a65}button.on{background:#a3e3f8;color:#071927;font-weight:650}section,aside,footer{border:1px solid #2a4059;border-radius:16px;background:#101f32;overflow:hidden}article{display:grid;grid-template-columns:1.55fr 1fr;gap:14px;margin-top:16px}section{background:radial-gradient(ellipse at 50% 38%,#1c354d,#0a1728 72%);padding:14px}aside,footer{padding:18px}canvas{display:block;width:100%}#ball{height:clamp(340px,51vh,540px);touch-action:none;cursor:grab}#planes{height:176px}nav{justify-content:center;gap:16px;font-size:13px}nav b:before{content:'● ';}input{width:100%;margin:11px 0 16px;accent-color:#96def5;cursor:pointer}output,strong{font-variant-numeric:tabular-nums;color:#addef8}output{font-size:20px}hr{border:0;border-top:1px solid #29425c;margin:17px 0}aside button{padding:6px 10px;font-size:13px}.read{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}.read div{background:#081625;border-radius:9px;padding:10px}.read strong{display:block;font:24px monospace;margin-top:4px}#scalar{color:#eeb5ff}footer{margin-top:14px}#time{margin:12px 0 0}.math{font:italic 21px Georgia;color:#fff}#note{margin:10px 0 0;min-height:44px}summary{cursor:pointer;color:#abdbf4}details{margin:18px 4px}#stage{color:#ffd295}#formula{font:16px monospace;text-align:center;color:#c8d8ea;margin:12px 0 2px}button:focus-visible,input:focus-visible{outline:2px solid #fff} @media(max-width:780px){article{display:contents}main{padding:10px;display:flex;flex-direction:column;gap:10px}aside{order:2}footer{order:3;margin:0}details{order:4}#ball{height:min(90vw,410px)}section{padding:9px}nav{gap:9px}#formula{font-size:13px}#planes{height:190px}button{padding:9px}header p{margin-bottom:0}}
+
+.layers{display:flex;justify-content:center;gap:8px 16px;flex-wrap:wrap;margin-top:10px;font-size:14px}
+.layers label{display:flex;align-items:center;cursor:pointer;gap:6px}
+.layers input{width:16px;height:16px;margin:0}
+.layers i{width:25px;border-top:2px dashed #c7daeb}
+.layers .gc{border-top:3px dotted #c7daeb}
+#layerInfo{display:block;text-align:center;margin-top:5px}
+#layerInfo:empty{display:none}
+#formula{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:4px 13px}
+#formula span{white-space:nowrap}
+#termW{font-size:1.28em;font-weight:700}
+#scalar{font-size:clamp(26px,6.8vw,30px);font-weight:700}
+#focusInfo{display:block;text-align:center;margin-top:4px}
+#focusInfo:empty{display:none}
+@media(max-width:420px){.read div{padding:8px}.read strong{font-size:20px}#formula{gap:4px 8px}}
+</style>
+<main><header><div><h1>The quaternion sandwich</h1><p>One angle controls both products. The blue vector stays fixed.</p></div><span class="math">v′ = x v x⁻¹</span></header>
+<article><section><div class="between"><span class="cap">Spatial projection</span><button id="reset">Reset view</button></div>
+<canvas id="ball" aria-label="Projected quaternion inside a unit sphere. Drag to orbit."></canvas>
+<nav><b style="color:#65bbff">v &nbsp; Input</b><b style="color:#ffc066">xv &nbsp; First product</b><b style="color:#ff7988">v′ &nbsp; Result & orbit</b><b style="color:#66dfb8">+k &nbsp; Axis</b></nav>
+<div class="layers">
+<label><input type="checkbox" checked id="ellipses"><i></i>Full ellipses</label>
+<label><input type="checkbox" checked id="circles"><i class="gc"></i>Great circles</label>
+<label><input type="checkbox" checked id="foci">▣ Foci</label>
+<label><input type="checkbox" checked id="drops">Perpendiculars</label>
+</div><small id="focusInfo"></small><small id="layerInfo" aria-live="polite"></small>
+<div id="formula"><span>xv</span><span id="termW"></span><span id="termI"></span><span id="termJ"></span><span id="termK"></span></div><center><small>Drag the sphere to change viewpoint</small><br><label style="color:#ffc066;font-size:14px">◇ Gold extension <select id="guide"><option value="mid">Show</option><option value="off">Hide</option></select></label><br><small id="legend"></small></center></section>
+<aside>
+<div class="row" style="margin-bottom:14px"><button class="on" id="play">▶ Sweep θ</button><button id="rewind">↺ 0°</button><select id="speed" aria-label="Playback speed"><option value=".5">½×</option><option selected value="1">1×</option><option value="2">2×</option></select></div>
+<label class="between">Rotation θ about k <output id="th"></output></label><input aria-label="Rotation angle" type="range" id="theta" min="0" max="360" value="30" step="0.1">
+<label class="between">Inclination β of v from k <output id="be"></output></label><input aria-label="Inclination" type="range" id="beta" min="0" max="180" value="35">
+<div class="row"><button data-b="0">Parallel</button><button data-b="45">45°</button><button data-b="90">Perpendicular</button></div>
+<hr><div class="between"><span class="cap">Two planes</span><small>Fixed 4D coordinates</small></div>
+<canvas id="planes" aria-label="Rotations in the scalar k plane and the i j plane"></canvas>
+<div class="cap" style="color:#ffc066">First product · xv</div><div class="read"><div><small>Scalar w</small><strong id="scalar"></strong></div><div><small>Visible length r</small><strong id="rad"></strong></div></div>
+<div class="between" style="margin-top:10px"><small>Unit length</small><span>w² + r² = 1</span></div>
+</aside></article>
+<footer><b id="stage"></b><p id="note"></p></footer>
+<details><summary>Reading the foci and the gold arrow</summary>
+<p>Try θ = 120° and β = 45°. The two gold squares are the foci of the first ellipse. The coral squares belong to the second. Thin dotted lines connect +k and −k to their respective projections on each major axis. Toggle Perpendiculars to hide or show them. The angles are right angles in 3D and may look different on the screen.</p>
+<p>Both ellipses have semimajor axis 1 and focal distance |cos β| from the center. That distance is the largest |w| reached during a full sweep. At β = 90° the foci coincide at the center. At 0° or 180° the ellipses become line segments.</p>
+<p>The gold arrow brightens and thickens with |w|. Its spatial length is √(1 − w²). A bright dot remains when the length is zero. The signed gold number distinguishes the two scalar directions. Dragging the camera changes perspective but leaves the scalar unchanged.</p></details>
+<details><summary>How the arcs, ellipses and great circles fit together</summary>
+<p>Pause at θ = 120° and set β to 45°. Turn on Full ellipses. Each solid arc is part of the dashed ellipse of the same color. The gold arc starts at v. Trace the coral arc backward from the result. They meet at the gold tip.</p>
+<p>Turn on Great circles. Imagine extending every radius of each ellipse to the sphere, as the gold diamond does for one point. The dotted circles are those extensions. The two planes share the line through the gold tip and the origin, so both circles pass through the diamond whenever it exists.</p>
+<p>The continuous coral orbit shows where the final vector can go as θ varies. The dotted circles show directions in each multiplication plane for the current θ. Drag the sphere to see the difference.</p></details>
+<details><summary>What changes as θ increases?</summary>
+<p>The input is v = i sin β + k cos β. The rotation quaternion is x = cos(θ/2) + k sin(θ/2). Every frame uses the same θ for the gold product xv and the coral result xvx⁻¹.</p>
+<p>In the (1, k) plane, the second multiplication reverses the first turn. In the (i, j) plane it adds another θ/2, giving θ in total. The small diagrams show both products at the current angle.</p>
+<p>The gold diamond extends the spatial part of xv to the sphere. If that part vanishes, the diamond has no direction and disappears. The coral circle is the full orbit of the result. A camera view can shorten any arrow on the screen. The readout r gives its actual 3D length for xv.</p>
+<p>At 360°, x = −1. The first product is −v and the final result is v. Playback stops here so you can inspect the signs before resetting.</p></details><p style="font-size:13px;text-align:center">© 2026 Robert L. Read · Made with ChatGPT (OpenAI) · <a style="color:#abdbf4" href="./index.html" download="index.html">Download source</a> · <a style="color:#abdbf4" href="./LICENSE" download="LICENSE">AGPL-3.0-or-later</a></p></main>
+<script>
+const $=id=>document.getElementById(id),{sin,cos,PI,hypot}=Math,D=PI/180,C=['#65bbff','#ffc066','#ff7988'],green='#66dfb8',pink='#eeb5ff',white='#f8fbff';
+let yaw=-1.83,tilt=.42,run=false,angle=30,last=0,anim;
+function unitTip(q){
+ const r=hypot(q[0],q[1],q[2]);
+ return r<1e-10?null:q.slice(0,3).map(v=>v/r)
+}
+function orbit(beta,angle){
+ return [sin(beta)*cos(angle),sin(beta)*sin(angle),cos(beta)]
+}
+function point(s){
+ let a=+$('theta').value*D/2,b=+$('beta').value*D,h=a*Math.min(s,2-s);
+ return [sin(b)*cos(a*s),sin(b)*sin(a*s),cos(b)*cos(h),-cos(b)*sin(h)]
+}
+// j = 0 follows the first arc. j = 1 traces the second backward from v′.
+function locus(j,u,surface,beta,theta){
+ const a=j?theta:0, sign=j?-1:1, r=sin(beta);
+ const along=cos(u), across=sign*sin(u)*(surface?1:r);
+ return [r*cos(a)*along-sin(a)*across,r*sin(a)*along+cos(a)*across,cos(beta)*along];
+}
+function setup(id){
+ const el=$(id),w=el.clientWidth,h=el.clientHeight,d=devicePixelRatio||1;
+ if(el.width!==Math.round(w*d)||el.height!==Math.round(h*d)){el.width=Math.round(w*d);el.height=Math.round(h*d)}
+ let g=el.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);g.lineCap='round';
+ function line(ps,c,l=1,dash=[]){g.strokeStyle=c;g.lineWidth=l;g.setLineDash(dash);g.beginPath();ps.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke();g.setLineDash([])}
+ function dot([x,y],r,c,fill=true,l=1){g.beginPath();g.arc(x,y,r,0,2*PI);g.lineWidth=l;if(fill){g.fillStyle=c;g.fill()}else{g.strokeStyle=c;g.stroke()}}
+ function label([x,y],s,c,size=13){g.fillStyle=c;g.font='600 '+size+'px system-ui';g.textAlign='center';g.fillText(s,x,y+4)}
+ return {g,w,h,line,dot,label}
+}
+const seq=(n,f)=>Array.from({length:n+1},(_,i)=>f(i/n));
+function focusOn(axis,sign){return axis.slice(0,3).map(v=>sign*axis[2]*v)}
+function draw(){
+ let p=point(1),r=hypot(...p.slice(0,3)),b=+$('beta').value,th=+$('theta').value;
+ $('th').value=(+th.toFixed(1))+'°';$('be').value=b+'°';
+ $('scalar').textContent=fmt(p[3]);$('rad').textContent=r.toFixed(3);
+ const mag=Math.abs(p[3]), width=3+8*mag**1.5;
+ const gold='#ff'+[170+67*mag,54+110*mag].map(v=>Math.round(v).toString(16)).join('');
+ $('termW').textContent='w '+fmt(p[3]);
+ $('scalar').style.color=$('termW').style.color=gold;
+ ['I','J','K'].forEach((key,i)=>$('term'+key).textContent=key.toLowerCase()+' '+fmt(p[i]));
+ const showF=$('foci').checked, drops=showF&&$('drops').checked;
+ $('drops').disabled=!showF;
+ const common=b===90||b===0||b===180||th===0||th===360;
+ $('focusInfo').textContent=!showF?'':b===90?'All four foci coincide at the center.':common?'The two pairs of foci coincide.':'Squares mark the foci · Distance from center '+Math.abs(cos(b*D)).toFixed(3);
+ $('stage').textContent='θ = '+th+'°   ·   θ/2 = '+ +(th/2).toFixed(2)+'°';
+ $('note').textContent=th===0?'All three arrows coincide. Start the sweep or drag θ to separate them.':th===360?'The coral result is back at v. The gold vector points the opposite way because x = −1.':r<1e-10?'The first product is purely scalar. Its spatial arrow disappears, but the final vector stays fixed.':b===90?'The gold vector stays on the sphere and turns through θ/2. The coral vector turns through θ.':b===0||b===180?'The blue and coral arrows coincide on the axis. Watch the gold vector shrink and reverse.':'Watch the coral tip follow the circle. The gold vector changes length as part of xv moves into the scalar dimension.';
+ let {g,w,h,line,dot,label}=setup('ball'),R=Math.min(w*.405,h*.415),o=[w/2,h/2];
+ function P([x,y,z]){let u=x*sin(yaw)+y*cos(yaw);return [o[0]+R*(x*cos(yaw)-y*sin(yaw)),o[1]-R*(z*cos(tilt)+u*sin(tilt)),u*cos(tilt)-z*sin(tilt)]}
+ let grad=g.createRadialGradient(w*.41,h*.34,2,...o,R*1.25);grad.addColorStop(0,'#83c1e817');grad.addColorStop(1,'#72bbef08');dot(o,R,grad);dot(o,R,'#92c5e577',false,1.4);
+ function grid(f,c){let a=seq(96,u=>P(f(2*PI*u)));for(let i=1;i<a.length;i++)line([a[i-1],a[i]],c+(a[i][2]>0?'22':'50'))}
+ for(let j=-3;j<=3;j++){let z=sin(j*PI/8),s=cos(j*PI/8);grid(a=>[s*cos(a),s*sin(a),z],j?'#7ba1ba':'#d1edff')}
+ for(let j=0;j<6;j++){let f=j*PI/6;grid(a=>[cos(a)*cos(f),cos(a)*sin(f),sin(a)],'#739cba')}
+ for(let j=0;j<3;j++){let ax=[0,0,0];ax[j]=1;let col=j===2?green:'#a1bacf';line([P(ax.map(x=>-x)),P(ax)],col,j===2?2:1,[4,6]);if(j!==2)label(P(ax.map(x=>1.13*x)),'ij'[j],col,16)}
+ // The final vector sweeps a circle of latitude as theta varies.
+ const rho=sin(b*D),pole=P([0,0,1]);
+ if(rho>1e-9){
+   const path=seq(240,u=>P(orbit(b*D,2*PI*u)));
+   line(path,'#071726aa',4.8);
+   line(path,'#ff798899',2);
+   for(let i=1;i<path.length;i++){
+     if(path[i][2]<0)line([path[i-1],path[i]],'#ff91a0',2.4)
+   }
+   if(Math.abs(tilt)<1e-6)line(path,C[2],2);
+ }else dot(P(orbit(b*D,0)),7,C[2],false,2);
+ const ell=$('ellipses').checked,gc=$('circles').checked;
+ let hint='';
+ if(ell||gc){
+   if(b===0||b===180){
+     if(ell)line([P([0,0,-1]),pole],'#eed0af',3,[8,5]);
+     if(gc)for(let sign of [-1,1])dot(P([0,0,sign]),11,'#ffe2bf',false,1.8);
+     hint='Both ellipses collapse to the axis segment. Its only radial directions are the two poles.';
+   }else{
+     const same=b===90||th===0||th===360;
+     for(let j=0;j<(same?1:2);j++){
+       const curve=surface=>seq(256,u=>P(locus(j,2*PI*u,surface,b*D,th*D)));
+       const c=same?'#d6c4ff':C[j+1];
+       if(ell)line(curve(false),c+'ce',1.8,[8,5]);
+       if(gc)line(curve(true),c+'ef',2.3,[.5,5.5]);
+     }
+     hint=b===90?'Both ellipses, both great circles and the orbit coincide on the equator.':same?'The gold and coral constructions coincide here. Move θ away from 0° or 360° to separate them.':gc?'Dotted circles show radial directions on the sphere. Both pass through the gold diamond.':'The dashed lines complete the two solid arcs.';
+   }
+ }
+ if($('layerInfo').textContent!==hint)$('layerInfo').textContent=hint;
+ for(let j=0;j<2;j++)line(seq(90,u=>P(point(j+u))),C[j+1],3);
+ function arrow(e,c,l){let a=Math.atan2(e[1]-o[1],e[0]-o[0]);line([o,e],c,l);if(hypot(e[0]-o[0],e[1]-o[1])>20)line([-.52,.52].map(q=>[e[0]-11*cos(a+q),e[1]-11*sin(a+q)]).flatMap((x,i)=>i?[e,x]:[x]),c,l)}
+ const marks=[];
+ if(showF){
+   for(let j of (common?[0]:[0,2])){
+     const axis=point(j),c=common?'#d6c4ff':j===0?C[1]:C[2];
+     if(drops)line([P(axis),P(axis.map(x=>-x))],c+'a0',1.2,[5,4]);
+     for(let sign of (b===90?[1]:[1,-1])){
+       let f=focusOn(axis,sign),e=P(f),k=P([0,0,sign]);
+       if(drops&&b!==90&&rho>1e-8){
+         line([k,e],c,1.35,[0.25,4]);
+         const size=Math.min(.065,rho*.32,Math.abs(axis[2])*.4);
+         const arm=f.map(v=>-size*v/Math.abs(axis[2]));
+         const leg=f.map((v,i)=>size*((i===2?sign:0)-v)/rho);
+         line([[1,0],[1,1],[0,1]].map(([a,d])=>P(f.map((v,i)=>v+a*arm[i]+d*leg[i]))),c,1.5)
+       }
+       marks.push([e,c]);
+     }
+   }
+ }
+ dot(o,3,white);
+ for(let j of [0,2,1]){
+   let e=P(point(j));
+   if(j===1){g.shadowColor=gold;g.shadowBlur=mag*13}
+   if(hypot(e[0]-o[0],e[1]-o[1])>1)arrow(e,j===1?gold:C[j],j===1?width:2.4);
+   g.shadowBlur=0
+ }
+ dot(P(point(0)),9,C[0],false,2.8);dot(P(point(2)),6,C[2]);g.shadowColor=gold;g.shadowBlur=mag*14;dot(P(p),4+mag*2.2,gold);g.shadowBlur=0;
+ const mode=$('guide').value, guideColor=C[1], q=p, tip=unitTip(q);
+ $('legend').textContent=mode==='off'?'':!tip?'Zero spatial length · no direction to extend':Math.abs(q[3])<1e-7?'The vector already reaches the surface.':'The dots extend the vector to unit length.';
+ if(mode!=='off' && tip){
+   const a=P(q),[x,y]=P(tip),u=hypot(x-a[0],y-a[1]);
+   if(u>20){
+     let n=Math.ceil((u-20)/7);
+     for(let i=0;i<n;i++){
+       const f=(10+(i+.5)*(u-20)/n)/u;
+       const spot=[a[0]+f*(x-a[0]),a[1]+f*(y-a[1])];
+       dot(spot,2.6,'#081625');dot(spot,1.65,guideColor)
+     }
+   }
+   const d=u<17?14:9,diamond=[[x,y-d],[x+d,y],[x,y+d],[x-d,y],[x,y-d]];
+   line(diamond,'#081625',4.5);line(diamond,guideColor,2.4)
+ }
+ for(let [[x,y],c] of marks){
+   const d=common?7:5;
+   const sq=[[x-d,y-d],[x+d,y-d],[x+d,y+d],[x-d,y+d],[x-d,y-d]];
+   line(sq,'#07111e',5);line(sq,c,2.6)
+ }
+ // Keep the pole ring readable even when another tip sits at the pole.
+ const near=[p,point(0),point(1),point(2),tip].some(q=>q&&hypot(P(q)[0]-pole[0],P(q)[1]-pole[1])<17);
+ const size=near?18:12;
+ dot(pole,size,'#061c23',false,5);
+ dot(pole,size,green,false,3);
+ if(!near){dot(pole,8,'#093533');dot(pole,5,green);dot(pole,2,white)}
+ const lx=pole[0]+size+16,ly=pole[1];
+ g.fillStyle='#0b2230';g.fillRect(lx-12,ly-10,26,20);label([lx,ly],'+k',green,15);
+ planes(p);
+}
+function fmt(n){return (n<-.0005?'−':'+')+Math.abs(n).toFixed(3)}
+function planes(p){
+ let {w,h,line,dot,label}=setup('planes'),s=Math.min(w/5.4,55);
+ for(let j=0;j<2;j++){
+ let x=w*(.25+.5*j),y=77,xy=q=>[x+s*q[j?0:3],y-s*q[j?1:2]],col=j?'#8ed9ff':pink;
+ dot([x,y],s,'#44607c',false);line([[x-s,y],[x+s,y]],'#57738a');line([[x,y-s],[x,y+s]],'#57738a');
+ label([x+s+10,y],j?'i':'1',col);label([x,y-s-11],j?'j':'k',col);
+ for(let k=0;k<2;k++)line(seq(64,u=>xy(point(k+u))),C[k+1]+'bf',k?2:4,k?[3,4]:[]);
+ for(let k of [0,2,1]){let e=xy(point(k));line([[x,y],e],C[k],1.7);dot(e,[7,3,5][k],C[k],k!==0,2)}
+ label([x,154],j?'Net '+ +$('theta').value+'°':'Net 0°',col,12)
+ }}
+function halt(){run=false;cancelAnimationFrame(anim);$('play').textContent=angle>=360?'↻ Replay θ':angle?'▶ Resume θ':'▶ Sweep θ'}
+function frame(now){
+ if(!run)return;
+ angle=Math.min(360,angle+Math.min(100,Math.max(0,now-last))*Number($('speed').value)*.03);
+ last=now;$('theta').value=angle>=360?360:Math.min(359.9,Math.round(10*angle)/10);draw();
+ if(angle>=360)halt();else anim=requestAnimationFrame(frame)
+}
+$('play').onclick=()=>{if(run){halt();return}if(angle>=360)angle=0;
+ $('theta').value=angle;run=true;last=performance.now();$('play').textContent='Ⅱ Pause';draw();anim=requestAnimationFrame(frame)};
+$('rewind').onclick=()=>{angle=0;halt();$('theta').value=0;draw()};
+$('theta').oninput=()=>{angle=+$('theta').value;halt();draw()};
+$('beta').oninput=draw;
+document.querySelectorAll('[data-b]').forEach(el=>el.onclick=()=>{$('beta').value=el.dataset.b;draw()});
+let drag=null,ball=$('ball');ball.onpointerdown=e=>{ball.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,yaw,tilt]};
+ball.onpointermove=e=>{if(drag){yaw=drag[2]+(drag[0]-e.clientX)/130;tilt=Math.max(-1.57,Math.min(1.57,drag[3]+(e.clientY-drag[1])/130));draw()}};
+ball.onlostpointercapture=()=>drag=null;$('reset').onclick=()=>{yaw=-1.83;tilt=.42;draw()};$('foci').onchange=$('drops').onchange=$('ellipses').onchange=$('circles').onchange=draw;$('guide').onchange=draw;window.onresize=draw;draw()
+</script></html>
